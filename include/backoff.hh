@@ -8,9 +8,18 @@
 #include <iostream>
 
 #include "atomic_wrapper.hh"
+#include "gflags/gflags.h"
 #include "result.hh"
 #include "tsc.hh"
 #include "util.hh"
+
+#ifdef GLOBAL_VALUE_DEFINE
+DEFINE_int64(backoff_fixed_ns, -1,
+             "Fixed backoff time [ns] after an abort. A negative value uses "
+             "the adaptive backoff.");
+#else
+DECLARE_int64(backoff_fixed_ns);
+#endif
 
 using namespace std;
 
@@ -97,16 +106,20 @@ public:
     const auto wait_start = std::chrono::steady_clock::now();
     uint64_t start(rdtscp()), stop;
     double now_backoff = Backoff_.load(std::memory_order_acquire);
+    uint64_t wait_clocks = 0;
+    if (FLAGS_backoff_fixed_ns >= 0)
+      wait_clocks = static_cast<uint64_t>(clocks_per_us) *
+                    static_cast<uint64_t>(FLAGS_backoff_fixed_ns) / 1000;
+    else
+      wait_clocks = static_cast<uint64_t>(static_cast<double>(clocks_per_us) *
+                                          now_backoff);
 
     // printf("clocks_per_us * now_backoff:\t%lu\n",
     // static_cast<uint64_t>(static_cast<double>(clocks_per_us) * now_backoff));
     for (;;) {
       _mm_pause();
       stop = rdtscp();
-      if (chkClkSpan(start, stop,
-                     static_cast<uint64_t>(static_cast<double>(clocks_per_us) *
-                                           now_backoff)))
-        break;
+      if (chkClkSpan(start, stop, wait_clocks)) break;
     }
     last_backoff_ns_ = std::chrono::duration_cast<std::chrono::nanoseconds>(
                            std::chrono::steady_clock::now() - wait_start)
