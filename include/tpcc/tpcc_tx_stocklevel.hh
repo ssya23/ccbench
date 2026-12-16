@@ -13,7 +13,7 @@ bool get_district(TxExecutor& tx, uint8_t d_id, uint16_t w_id,
   District::CreateKey(w_id, d_id, d_key.ptr());
   TupleBody* body;
   Status stat = tx.read(Storage::District, d_key.view(), &body);
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat != Status::OK || tx.status_ == TransactionStatus::aborted) { return false; }
   dist = &body->get_value().cast_to<District>();
   return true;
@@ -26,7 +26,7 @@ bool get_stock(TxExecutor& tx, uint16_t w_id, uint32_t i_id,
   Stock::CreateKey(w_id, i_id, s_key.ptr());
   TupleBody* body;
   Status stat = tx.read(Storage::Stock, s_key.view(), &body);
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat != Status::OK || tx.status_ == TransactionStatus::aborted) { return false; }
   stock = &body->get_value().cast_to<Stock>();
   return true;
@@ -49,7 +49,7 @@ bool run_stock_level(TxExecutor& tx, TPCCQuery::StockLevel* query) {
   // checks below cover both Status::OK and Status::WARN_NOT_FOUND.
   (void) tx.scan(Storage::OrderLine, low.view(), false, up.view(), true,
                  result);
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (tx.status_ == TransactionStatus::aborted) { return false; }
 
   // Collect item IDs first since read/write set vector might be extended

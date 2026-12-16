@@ -20,7 +20,7 @@ bool get_warehouse(TxExecutor& tx, uint16_t w_id, const Warehouse*& ware) {
   Warehouse::CreateKey(w_id, w_key.ptr());
   TupleBody* body;
   Status stat = tx.read(Storage::Warehouse, w_key.view(), &body);
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat != Status::OK || tx.status_ == TransactionStatus::aborted) { return false; }
   ware = &body->get_value().cast_to<Warehouse>();
   return true;
@@ -34,7 +34,7 @@ bool get_customer(TxExecutor& tx, uint32_t c_id, uint8_t d_id, uint16_t w_id,
   Customer::CreateKey(w_id, d_id, c_id, c_key.ptr());
   TupleBody* body;
   Status stat = tx.read(Storage::Customer, c_key.view(), &body);
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat != Status::OK || tx.status_ == TransactionStatus::aborted) { return false; }
   cust = &body->get_value().cast_to<Customer>();
   return true;
@@ -58,7 +58,7 @@ bool get_and_update_district(TxExecutor& tx, uint8_t d_id, uint16_t w_id,
   District::CreateKey(w_id, d_id, d_key.ptr());
   TupleBody* body;
   Status stat = tx.read_for_update(Storage::District, d_key.view(), &body);
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat != Status::OK || tx.status_ == TransactionStatus::aborted) { return false; }
   HeapObject d_obj;
   d_obj.allocate<District>();
@@ -70,7 +70,7 @@ bool get_and_update_district(TxExecutor& tx, uint8_t d_id, uint16_t w_id,
   dist = new_dist;
   stat = tx.update(Storage::District, d_key.view(),
                    TupleBody(d_key.view(), std::move(d_obj)));
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat != Status::OK || tx.status_ == TransactionStatus::aborted) { return false; }
   return true;
 }
@@ -103,7 +103,7 @@ bool insert_order(TxExecutor& tx, uint32_t o_id, uint8_t d_id, uint16_t w_id,
   Order::CreateKey(new_ord.O_W_ID, new_ord.O_D_ID, new_ord.O_ID, o_key.ptr());
   Status stat = tx.insert(Storage::Order, o_key.view(),
                           TupleBody(o_key.view(), std::move(o_obj)));
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat == Status::WARN_ALREADY_EXISTS ||
       tx.status_ == TransactionStatus::aborted) {
     // dump(tx.thid_, "insert order failed");
@@ -142,7 +142,7 @@ bool insert_neworder(TxExecutor& tx, uint32_t o_id, uint8_t d_id,
                       no_key.ptr());
   Status stat = tx.insert(Storage::NewOrder, no_key.view(),
                           TupleBody(no_key.view(), std::move(no_obj)));
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat == Status::WARN_ALREADY_EXISTS ||
       tx.status_ == TransactionStatus::aborted) { return false; }
   return true;
@@ -163,7 +163,7 @@ bool get_item(TxExecutor& tx, uint32_t ol_i_id, const Item*& item) {
   Item::CreateKey(ol_i_id, i_key.ptr());
   TupleBody* body;
   Status stat = tx.read(Storage::Item, i_key.view(), &body);
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat != Status::OK || tx.status_ == TransactionStatus::aborted) { return false; }
   item = &body->get_value().cast_to<Item>();
   return true;
@@ -193,7 +193,7 @@ bool get_and_update_stock(TxExecutor& tx, uint16_t ol_supply_w_id,
   Stock::CreateKey(ol_supply_w_id, ol_i_id, s_key.ptr());
   TupleBody* body;
   Status stat = tx.read_for_update(Storage::Stock, s_key.view(), &body);
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat != Status::OK || tx.status_ == TransactionStatus::aborted) { return false; }
   const Stock& old_sto = body->get_value().cast_to<Stock>();
 
@@ -215,7 +215,7 @@ bool get_and_update_stock(TxExecutor& tx, uint16_t ol_supply_w_id,
   sto = new_sto;
   stat = tx.update(Storage::Stock, s_key.view(),
                    TupleBody(s_key.view(), std::move(s_obj)));
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat != Status::OK || tx.status_ == TransactionStatus::aborted) { return false; }
   return true;
 }
@@ -279,7 +279,7 @@ bool insert_orderline(TxExecutor& tx, uint32_t o_id, uint8_t d_id,
                        new_ol.OL_NUMBER, ol_key.ptr());
   Status stat = tx.insert(Storage::OrderLine, ol_key.view(),
                           TupleBody(ol_key.view(), std::move(ol_obj)));
-  if (FLAGS_tpcc_interactive_ms) sleepMs(FLAGS_tpcc_interactive_ms);
+  if (FLAGS_tpcc_interactive_ms > 0) sleepInteractive();
   if (stat == Status::WARN_ALREADY_EXISTS ||
       tx.status_ == TransactionStatus::aborted) { return false; }
   return true;
